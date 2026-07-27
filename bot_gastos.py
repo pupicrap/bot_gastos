@@ -143,15 +143,17 @@ async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def keep_awake():
     if not RENDER_URL:
         return
-    await asyncio.sleep(60)  # esperar a que el servidor esté listo
-    while True:
-        try:
-            async with aiohttp.ClientSession() as session:
-                await session.get(RENDER_URL)
+    await asyncio.sleep(60)
+    timeout = aiohttp.ClientTimeout(total=10)
+    async with aiohttp.ClientSession(timeout=timeout) as session:
+        while True:
+            try:
+                async with session.get(RENDER_URL) as resp:
+                    await resp.read()  # consume y libera la conexión
                 print("Ping OK")
-        except Exception as e:
-            print("Error ping auto:", e)
-        await asyncio.sleep(600)
+            except Exception as e:
+                print("Error ping auto:", e)
+            await asyncio.sleep(600)
 
 # -----------------------
 # Web server para Render
